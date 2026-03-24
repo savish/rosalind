@@ -69,7 +69,7 @@ pub trait GeneticString {
     /// ```
     fn gc_content(&self) -> f64 {
         let gc =
-            (count_character('G', &self.content()) + count_character('C', &self.content())) as i32;
+            (count_character('G', self.content()) + count_character('C', self.content())) as i32;
         let dna_len = self.length() as i32;
         (f64::from(gc) / f64::from(dna_len)) * 100f64
     }
@@ -145,7 +145,7 @@ impl DNA {
     /// ```
     pub fn reverse_complement(&self) -> DNA {
         let DNA(ref dna_string) = *self;
-        DNA(reverse_string(&dna_string)
+        DNA(reverse_string(dna_string)
             .chars()
             .map(DNA::complement)
             .collect::<String>())
@@ -278,9 +278,11 @@ impl Protein {
     /// Determine the number of possible RNA strands that would form this protein string
     pub fn rna_count_mod(&self, modulus: u64) -> u64 {
         let modulus = modulus.max(1);
-        self.content().chars().fold(stop_codon_count() % modulus, |acc, ch| {
-            (acc * (rna_codon_count(ch) % modulus)) % modulus
-        })
+        self.content()
+            .chars()
+            .fold(stop_codon_count() % modulus, |acc, ch| {
+                (acc * (rna_codon_count(ch) % modulus)) % modulus
+            })
     }
 }
 
@@ -317,7 +319,7 @@ impl From<RNA> for Protein {
 
         let p_string = string_arr
             .iter()
-            .map(|cd| codon_table(&cd))
+            .map(|cd| codon_table(cd))
             .collect::<Vec<_>>();
 
         Protein::new(&p_string.join(""))

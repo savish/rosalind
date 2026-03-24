@@ -3,7 +3,11 @@ use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
-#[command(name = "rosalind", version, about = "Solutions to the Rosalind Project problem set")]
+#[command(
+    name = "rosalind",
+    version,
+    about = "Solutions to the Rosalind Project problem set"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -46,7 +50,10 @@ enum Commands {
     /// Enumerating Oriented Gene Orderings
     Sign { permutation_length: u8 },
     /// Finding a Motif in DNA
-    Subs { dna_string: String, substring: String },
+    Subs {
+        dna_string: String,
+        substring: String,
+    },
     /// Inferring mRNA from Protein
     Mrna { protein_string: String },
     /// Introduction to Mendelian Inheritance
@@ -74,7 +81,10 @@ fn main() -> anyhow::Result<()> {
         Commands::Hamm { string_1, string_2 } => runners::hamm(&string_1, &string_2),
         Commands::Perm { permutation_length } => runners::perm(permutation_length),
         Commands::Sign { permutation_length } => runners::sign(permutation_length),
-        Commands::Subs { dna_string, substring } => runners::subs(&dna_string, &substring),
+        Commands::Subs {
+            dna_string,
+            substring,
+        } => runners::subs(&dna_string, &substring),
         Commands::Mrna { protein_string } => runners::mrna(&protein_string),
         Commands::Iprb {
             homozygous_d,
@@ -104,10 +114,7 @@ mod runners {
     pub fn dna(dna_string: &str) -> anyhow::Result<()> {
         let dna = DNA::new(dna_string);
         let counts = dna.count_symbols();
-        println!(
-            "{} {} {} {}",
-            counts[0], counts[1], counts[2], counts[3]
-        );
+        println!("{} {} {} {}", counts[0], counts[1], counts[2], counts[3]);
         Ok(())
     }
 
@@ -122,15 +129,15 @@ mod runners {
     }
 
     pub fn prot(rna_file_name: &Path) -> anyhow::Result<()> {
-        let rna_string =
-            fs::read_to_string(rna_file_name).with_context(|| format!("reading {rna_file_name:?}"))?;
+        let rna_string = fs::read_to_string(rna_file_name)
+            .with_context(|| format!("reading {rna_file_name:?}"))?;
         println!("{}", Protein::from(RNA::new(&rna_string)));
         Ok(())
     }
 
     pub fn gc(dna_file_name: &Path) -> anyhow::Result<()> {
-        let fasta_dna_strings =
-            fs::read_to_string(dna_file_name).with_context(|| format!("reading {dna_file_name:?}"))?;
+        let fasta_dna_strings = fs::read_to_string(dna_file_name)
+            .with_context(|| format!("reading {dna_file_name:?}"))?;
 
         let fdna_array: Vec<FASTA> = fasta_dna_strings
             .split('>')
@@ -146,17 +153,19 @@ mod runners {
     }
 
     pub fn fib(months: u8, pairs: u8) -> anyhow::Result<()> {
+        let month_idx = months.checked_sub(1).context("months must be > 0")? as usize;
         let result = population(pairs as usize)
-            .nth((months - 1) as usize)
-            .context("months must be > 0")?;
+            .nth(month_idx)
+            .context("invalid month index")?;
         println!("{result}\n");
         Ok(())
     }
 
     pub fn fibd(months: u8, life_expectancy: u8) -> anyhow::Result<()> {
+        let month_idx = months.checked_sub(1).context("months must be > 0")? as usize;
         let result = population_with_moratilty(1, life_expectancy as usize)
-            .nth((months - 1) as usize)
-            .context("months must be > 0")?;
+            .nth(month_idx)
+            .context("invalid month index")?;
         println!("{result}\n");
         Ok(())
     }

@@ -71,11 +71,8 @@ impl Organism {
             Organism::homozygous_recessive(),
         ];
 
-        // We use `collect` on the inner loop to prevent the 'laziness' of the inner map and return
-        // a vector, as opposed to returning a closure which causes issues with the borrow-checker.
-        // This is less efficient, but shouldn't matter given the size of the resulting vector.
         opt.iter()
-            .flat_map(|x| opt.iter().map(|y| (*x, *y)).collect::<Vec<_>>())
+            .flat_map(|x| opt.iter().map(|y| (*x, *y)))
             .collect::<Vec<_>>()
     }
 
@@ -257,8 +254,8 @@ impl Population {
     }
 
     fn select_organism(&self, org: Organism) -> (f64, Population) {
-        match &org.to_string()[..] {
-            "DD" => (
+        match org {
+            Organism(Allelle::D, Allelle::D) => (
                 f64::from(self.count_homozygous_dominant()) / f64::from(self.size()),
                 Population(
                     self.count_homozygous_dominant() - 1,
@@ -266,7 +263,7 @@ impl Population {
                     self.count_homozygous_recessive(),
                 ),
             ),
-            "DR" => (
+            Organism(Allelle::D, Allelle::R) | Organism(Allelle::R, Allelle::D) => (
                 f64::from(self.count_heterozygous()) / f64::from(self.size()),
                 Population(
                     self.count_homozygous_dominant(),
@@ -274,7 +271,7 @@ impl Population {
                     self.count_homozygous_recessive(),
                 ),
             ),
-            "RR" => (
+            Organism(Allelle::R, Allelle::R) => (
                 f64::from(self.count_homozygous_recessive()) / f64::from(self.size()),
                 Population(
                     self.count_homozygous_dominant(),
@@ -282,7 +279,6 @@ impl Population {
                     self.count_homozygous_recessive() - 1,
                 ),
             ),
-            _ => (0f64, *self),
         }
     }
 }

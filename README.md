@@ -3,7 +3,7 @@
 The Rosalind project is a platform for learning bioinformatics through problem solving.
 More information about the project is available at http://rosalind.info/about/
 
-This repository contains solutions to some of the rosalind problems. Each propblem is available as a subcommand under the main executable.
+This repository contains solutions to some of the Rosalind problems. Each problem is available as a subcommand under the main executable.
 
 ## 1. Usage
 
@@ -13,32 +13,29 @@ By default, this application compiles to a binary called `rosalind`. Sample usag
 # Shows the available subcommands
 $ rosalind --help
 
-rosalind 0.1.0
-Alan K <afksavish@gmail.com>
 Solutions to the Rosalind Project problem set
 
-USAGE:
-    rosalind <SUBCOMMAND>
+Usage: rosalind <COMMAND>
 
-FLAGS:
-    -h, --help       Prints help information
-    -V, --version    Prints version information
+Commands:
+  dna    Counting DNA Nucleotides
+  rna    Transcribing DNA into RNA
+  revc   Complementing a Strand of DNA
+  prot   Translating RNA into Protein
+  gc     Computing GC Content
+  fib    Rabbits and Recurrence Relations
+  fibd   Mortal Fibonacci Rabbits
+  hamm   Counting Point Mutations
+  perm   Enumerating Gene Orders
+  sign   Enumerating Oriented Gene Orderings
+  subs   Finding a Motif in DNA
+  mrna   Inferring mRNA from Protein
+  iprb   Introduction to Mendelian Inheritance
+  help   Print this message or the help of the given subcommand(s)
 
-SUBCOMMANDS:
-    dna     Counting DNA Nucleotides
-    fib     Rabbits and Recurrence Relations
-    fibd    Mortal Fibonacci Rabbits
-    gc      Computing GC Content
-    hamm    Counting Point Mutations
-    help    Prints this message or the help of the given subcommand(s)
-    iprb    Introduction to Mendelian Inheritance
-    mrna    Inferring mRNA from Protein
-    perm    Enumerating Gene Orders
-    prot    Translating RNA into Protein
-    revc    Complementing a Strand of DNA
-    rna     Transcribing DNA into RNA
-    sign    Enumerating Oriented Gene Orderings
-    subs    Finding a Motif in DNA
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
 ```
 
 ### Example subcommand help
@@ -46,18 +43,15 @@ SUBCOMMANDS:
 ```bash
 $ rosalind revc --help
 
-rosalind-revc
 Complementing a Strand of DNA
 
-USAGE:
-    rosalind revc <dna_string>
+Usage: rosalind revc <DNA_STRING>
 
-FLAGS:
-    -h, --help       Prints help information
-    -V, --version    Prints version information
+Arguments:
+  <DNA_STRING>
 
-ARGS:
-    <dna_string>    A DNA string, upto 1000 nucleotides in length.
+Options:
+  -h, --help  Print help
 ```
 
 ### Example subcommand
@@ -69,8 +63,8 @@ GACGTACGT
 
 ## 2. Setup
 
-This project is written entirely in Rust (edition 2018).You can get rust
-from here https://www.rust-lang.org
+This project is written entirely in Rust (edition 2021). You can get Rust
+from [rust-lang.org](https://www.rust-lang.org/).
 
 Once you have a working installation of rust available,
 proceed as follows from a terminal session:
@@ -88,4 +82,6 @@ From within the `rosalind` repo directory use:
 
 ```bash
 $ cargo test
+$ cargo clippy --all-targets --all-features -- -D warnings
+$ cargo fmt --all --check
 ```
