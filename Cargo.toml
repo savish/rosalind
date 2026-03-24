@@ -5,8 +5,5 @@ authors = ["Alan Kavishe <afksavish@gmail.com>"]
 edition = "2021"
 
 [dependencies]
-modular = "~1"
-
-[dependencies.clap]
-version = "~2.31.0"
-features = ["yaml"]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }

@@ -132,31 +132,20 @@ pub fn hamming_distance(first: &str, other: &str) -> usize {
 /// # assert_eq!(substring_locations(source_string, substring), vec![1usize, 3, 9]);
 /// ```
 pub fn substring_locations(source_string: &str, substring: &str) -> Vec<usize> {
-    let mut locations: Vec<usize> = vec![];
-    get_substring_locations(
-        source_string.trim(),
-        substring.trim(),
-        &mut locations,
-        0usize,
-    )
-}
+    let source_string = source_string.trim();
+    let substring = substring.trim();
+    let mut locations = Vec::new();
 
-fn get_substring_locations(
-    source_string: &str,
-    substring: &str,
-    locations: &mut Vec<usize>,
-    slice_offset: usize,
-) -> Vec<usize> {
-    match source_string.find(substring) {
-        Some(location) => {
-            locations.push(location + slice_offset);
-            get_substring_locations(
-                &source_string[(location + 1)..],
-                substring,
-                locations,
-                location + slice_offset + 1,
-            )
-        }
-        None => locations.clone(),
+    if substring.is_empty() {
+        return locations;
     }
+
+    let mut search_start = 0usize;
+    while let Some(location) = source_string[search_start..].find(substring) {
+        let absolute_location = search_start + location;
+        locations.push(absolute_location);
+        search_start = absolute_location + 1;
+    }
+
+    locations
 }

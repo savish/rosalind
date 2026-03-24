@@ -10,7 +10,6 @@
 //! These strings can be labelled. The labelling format used in this project is the FASTA format,
 //! which uses whitespace to separate labels from strands.
 
-use modular::{modulo, Modular, Modulo};
 use std::fmt;
 
 // ///// //
@@ -70,7 +69,7 @@ pub trait GeneticString {
     /// ```
     fn gc_content(&self) -> f64 {
         let gc =
-            (count_character('G', &self.content()) + count_character('C', &self.content())) as i32;
+            (count_character('G', self.content()) + count_character('C', self.content())) as i32;
         let dna_len = self.length() as i32;
         (f64::from(gc) / f64::from(dna_len)) * 100f64
     }
@@ -146,7 +145,7 @@ impl DNA {
     /// ```
     pub fn reverse_complement(&self) -> DNA {
         let DNA(ref dna_string) = *self;
-        DNA(reverse_string(&dna_string)
+        DNA(reverse_string(dna_string)
             .chars()
             .map(DNA::complement)
             .collect::<String>())
@@ -277,11 +276,12 @@ impl Protein {
     }
 
     /// Determine the number of possible RNA strands that would form this protein string
-    pub fn rna_count(&self, modulus: u32) -> Modulo {
+    pub fn rna_count_mod(&self, modulus: u64) -> u64 {
+        let modulus = modulus.max(1);
         self.content()
             .chars()
-            .fold(modulo!(rna_codon(' ').len() as i32, modulus), |acc, ch| {
-                acc * modulo!(rna_codon(ch).len() as i32, modulus)
+            .fold(stop_codon_count() % modulus, |acc, ch| {
+                (acc * (rna_codon_count(ch) % modulus)) % modulus
             })
     }
 }
@@ -319,7 +319,7 @@ impl From<RNA> for Protein {
 
         let p_string = string_arr
             .iter()
-            .map(|cd| codon_table(&cd))
+            .map(|cd| codon_table(cd))
             .collect::<Vec<_>>();
 
         Protein::new(&p_string.join(""))
@@ -359,8 +359,8 @@ impl FASTA {
     /// fasta.label(); // "DNA_1"
     /// # assert_eq!(fasta.label(), "DNA_1");
     /// ```
-    pub fn label(&self) -> String {
-        self.label.clone()
+    pub fn label(&self) -> &str {
+        &self.label
     }
 }
 
@@ -422,29 +422,32 @@ fn codon_table(rna_slice: &str) -> &str {
     }
 }
 
-fn rna_codon(amino_acid: char) -> Vec<&'static str> {
+fn stop_codon_count() -> u64 {
+    3
+}
+
+fn rna_codon_count(amino_acid: char) -> u64 {
     match amino_acid {
-        'A' => vec!["GCU", "GCC", "GCA", "GCG"],
-        'C' => vec!["UGC", "UGU"],
-        'D' => vec!["GAU", "GAC"],
-        'E' => vec!["GAA", "GAG"],
-        'F' => vec!["UUC", "UUU"],
-        'G' => vec!["GGU", "GGC", "GGA", "GGG"],
-        'H' => vec!["CAC", "CAU"],
-        'I' => vec!["AUA", "AUC", "AUU"],
-        'K' => vec!["AAA", "AAG"],
-        'L' => vec!["UUG", "UUA", "CUG", "CUA", "CUC", "CUU"],
-        'M' => vec!["AUG"],
-        'N' => vec!["AAU", "AAC"],
-        'P' => vec!["CCG", "CCA", "CCC", "CCU"],
-        'Q' => vec!["CAG", "CAA"],
-        'R' => vec!["AGG", "AGA", "CGG", "CGA", "CGC", "CGU"],
-        'S' => vec!["AGC", "AGU", "UCG", "UCA", "UCC", "UCU"],
-        'T' => vec!["ACG", "ACA", "ACC", "ACU"],
-        'V' => vec!["GUU", "GUC", "GUA", "GUG"],
-        'W' => vec!["UGG"],
-        'Y' => vec!["UAC", "UAU"],
-        ' ' => vec!["UAG", "UGA", "UAA"],
+        'A' => 4,
+        'C' => 2,
+        'D' => 2,
+        'E' => 2,
+        'F' => 2,
+        'G' => 4,
+        'H' => 2,
+        'I' => 3,
+        'K' => 2,
+        'L' => 6,
+        'M' => 1,
+        'N' => 2,
+        'P' => 4,
+        'Q' => 2,
+        'R' => 6,
+        'S' => 6,
+        'T' => 4,
+        'V' => 4,
+        'W' => 1,
+        'Y' => 2,
         _ => panic!("Invalid amino acid"),
     }
 }
