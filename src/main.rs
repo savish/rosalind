@@ -1,238 +1,230 @@
-#[macro_use]
-extern crate clap;
-extern crate rosalind;
+use anyhow::Context;
+use clap::{Parser, Subcommand};
+use std::path::PathBuf;
 
-use clap::App;
+#[derive(Parser, Debug)]
+#[command(name = "rosalind", version, about = "Solutions to the Rosalind Project problem set")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
 
-fn main() -> Result<(), Box<std::error::Error>> {
-    let yaml = load_yaml!("cli.yml");
-    let matches = App::from_yaml(yaml).get_matches();
+#[derive(Subcommand, Debug)]
+enum Commands {
+    /// Counting DNA Nucleotides
+    Dna { dna_string: String },
+    /// Transcribing DNA into RNA
+    Rna { dna_string: String },
+    /// Complementing a Strand of DNA
+    Revc { dna_string: String },
+    /// Translating RNA into Protein
+    Prot { rna_file: PathBuf },
+    /// Computing GC Content
+    Gc { dna_file: PathBuf },
+    /// Rabbits and Recurrence Relations
+    Fib {
+        /// Number of months
+        #[arg(short = 'm', long)]
+        months: u8,
+        /// Rabbit pairs per litter
+        #[arg(short = 'p', long)]
+        pairs: u8,
+    },
+    /// Mortal Fibonacci Rabbits
+    Fibd {
+        /// Number of months
+        #[arg(short = 'm', long)]
+        months: u8,
+        /// Life expectancy of a rabbit pair
+        #[arg(short = 'l', long)]
+        life_expectancy: u8,
+    },
+    /// Counting Point Mutations
+    Hamm { string_1: String, string_2: String },
+    /// Enumerating Gene Orders
+    Perm { permutation_length: u8 },
+    /// Enumerating Oriented Gene Orderings
+    Sign { permutation_length: u8 },
+    /// Finding a Motif in DNA
+    Subs { dna_string: String, substring: String },
+    /// Inferring mRNA from Protein
+    Mrna { protein_string: String },
+    /// Introduction to Mendelian Inheritance
+    Iprb {
+        homozygous_d: u32,
+        heterozygous: u32,
+        homozygous_r: u32,
+    },
+}
 
-    match matches.subcommand() {
-        ("dna", Some(dna_matches)) => runners::dna(dna_matches.value_of("dna_string").unwrap()),
-        ("rna", Some(rna_matches)) => runners::rna(rna_matches.value_of("dna_string").unwrap()),
-        ("revc", Some(revc_matches)) => runners::revc(revc_matches.value_of("dna_string").unwrap()),
-        ("prot", Some(prot_matches)) => runners::prot(prot_matches.value_of("rna_file").unwrap()),
-        ("gc", Some(gc_matches)) => runners::gc(gc_matches.value_of("dna_file").unwrap()),
-        ("fib", Some(fib_matches)) => runners::fib(
-            fib_matches.value_of("months").unwrap().parse::<u8>()?,
-            fib_matches.value_of("pairs").unwrap().parse::<u8>()?,
-        ),
-        ("fibd", Some(fibd_matches)) => runners::fibd(
-            fibd_matches.value_of("months").unwrap().parse::<u8>()?,
-            fibd_matches
-                .value_of("life_expectancy")
-                .unwrap()
-                .parse::<u8>()?,
-        ),
-        ("hamm", Some(hamm_matches)) => runners::hamm(
-            hamm_matches.value_of("string_1").unwrap(),
-            hamm_matches.value_of("string_2").unwrap(),
-        ),
-        ("perm", Some(perm_matches)) => runners::perm(
-            perm_matches
-                .value_of("permutation_length")
-                .unwrap()
-                .parse::<u8>()?,
-        ),
-        ("sign", Some(sign_matches)) => runners::sign(
-            sign_matches
-                .value_of("permutation_length")
-                .unwrap()
-                .parse::<u8>()?,
-        ),
-        ("subs", Some(subs_matches)) => runners::subs(
-            subs_matches.value_of("dna_string").unwrap(),
-            subs_matches.value_of("substring").unwrap(),
-        ),
-        ("mrna", Some(mrna_matches)) => {
-            runners::mrna(mrna_matches.value_of("protein_string").unwrap())
-        }
-        ("iprb", Some(iprb_matches)) => runners::iprb(
-            iprb_matches
-                .value_of("homozygous_d")
-                .unwrap()
-                .parse::<u32>()?,
-            iprb_matches
-                .value_of("heterozygous")
-                .unwrap()
-                .parse::<u32>()?,
-            iprb_matches
-                .value_of("homozygous_r")
-                .unwrap()
-                .parse::<u32>()?,
-        ),
-        ("", None) => println!("No subcommand was used"),
-        _ => unreachable!(),
+fn main() -> anyhow::Result<()> {
+    let cli = Cli::parse();
+
+    match cli.command {
+        Commands::Dna { dna_string } => runners::dna(&dna_string),
+        Commands::Rna { dna_string } => runners::rna(&dna_string),
+        Commands::Revc { dna_string } => runners::revc(&dna_string),
+        Commands::Prot { rna_file } => runners::prot(&rna_file),
+        Commands::Gc { dna_file } => runners::gc(&dna_file),
+        Commands::Fib { months, pairs } => runners::fib(months, pairs),
+        Commands::Fibd {
+            months,
+            life_expectancy,
+        } => runners::fibd(months, life_expectancy),
+        Commands::Hamm { string_1, string_2 } => runners::hamm(&string_1, &string_2),
+        Commands::Perm { permutation_length } => runners::perm(permutation_length),
+        Commands::Sign { permutation_length } => runners::sign(permutation_length),
+        Commands::Subs { dna_string, substring } => runners::subs(&dna_string, &substring),
+        Commands::Mrna { protein_string } => runners::mrna(&protein_string),
+        Commands::Iprb {
+            homozygous_d,
+            heterozygous,
+            homozygous_r,
+        } => runners::iprb(homozygous_d, heterozygous, homozygous_r),
     }
-
-    Ok(())
 }
 
 mod runners {
+    use super::*;
     use rosalind::fib::*;
     use rosalind::gen_str::*;
     use rosalind::gene::*;
     use rosalind::perm::*;
-    // use rosalind::*;
-    use std::fs::File;
-    use std::io::prelude::*;
+    use std::fs;
+    use std::path::Path;
 
     fn fdna_from_string(fdna: &str) -> FASTA {
         let mut lines = fdna.split_whitespace();
-        let label = lines.next().unwrap().to_string();
+        let label = lines.next().unwrap_or_default();
         let dna_string = lines.collect::<Vec<&str>>().join("");
 
-        FASTA::new(DNA::new(&dna_string), &label)
+        FASTA::new(DNA::new(&dna_string), label)
     }
 
-    pub fn dna(dna_string: &str) {
+    pub fn dna(dna_string: &str) -> anyhow::Result<()> {
         let dna = DNA::new(dna_string);
+        let counts = dna.count_symbols();
         println!(
             "{} {} {} {}",
-            dna.count_symbols()[0],
-            dna.count_symbols()[1],
-            dna.count_symbols()[2],
-            dna.count_symbols()[3]
+            counts[0], counts[1], counts[2], counts[3]
         );
+        Ok(())
     }
 
-    pub fn rna(dna_string: &str) {
+    pub fn rna(dna_string: &str) -> anyhow::Result<()> {
         println!("{}", RNA::from(DNA::new(dna_string)));
+        Ok(())
     }
 
-    pub fn revc(dna_string: &str) {
+    pub fn revc(dna_string: &str) -> anyhow::Result<()> {
         println!("{}", DNA::new(dna_string).reverse_complement());
+        Ok(())
     }
 
-    pub fn prot(rna_file_name: &str) {
-        let mut f = File::open(rna_file_name).expect("file not found");
-
-        let mut rna_string = String::new();
-        f.read_to_string(&mut rna_string)
-            .expect("something went wrong reading the file");
-
-        println!("{}", Protein::from(RNA::new(&rna_string)))
+    pub fn prot(rna_file_name: &Path) -> anyhow::Result<()> {
+        let rna_string =
+            fs::read_to_string(rna_file_name).with_context(|| format!("reading {rna_file_name:?}"))?;
+        println!("{}", Protein::from(RNA::new(&rna_string)));
+        Ok(())
     }
 
-    pub fn gc(dna_file_name: &str) {
-        let mut f = File::open(dna_file_name).expect("file not found");
-
-        let mut fasta_dna_strings = String::new();
-        f.read_to_string(&mut fasta_dna_strings)
-            .expect("something went wrong reading the file");
+    pub fn gc(dna_file_name: &Path) -> anyhow::Result<()> {
+        let fasta_dna_strings =
+            fs::read_to_string(dna_file_name).with_context(|| format!("reading {dna_file_name:?}"))?;
 
         let fdna_array: Vec<FASTA> = fasta_dna_strings
             .split('>')
             .filter(|fdna| !fdna.is_empty())
-            .map(|fdna| fdna_from_string(fdna))
+            .map(fdna_from_string)
             .collect();
 
-        fdna_array.iter().for_each(|fdna| {
+        for fdna in &fdna_array {
             println!("{}", fdna.label());
-            println!("{}", fdna.gc_content())
-        });
+            println!("{}", fdna.gc_content());
+        }
+        Ok(())
     }
 
-    pub fn fib(months: u8, pairs: u8) {
-        println!(
-            "{:?}\n",
-            population(pairs as usize)
-                .nth((months - 1) as usize)
-                .unwrap()
-        );
+    pub fn fib(months: u8, pairs: u8) -> anyhow::Result<()> {
+        let result = population(pairs as usize)
+            .nth((months - 1) as usize)
+            .context("months must be > 0")?;
+        println!("{result}\n");
+        Ok(())
     }
 
-    pub fn fibd(months: u8, life_expectancy: u8) {
-        println!(
-            "{:?}\n",
-            population_with_moratilty(1, life_expectancy as usize)
-                .nth((months - 1) as usize)
-                .unwrap()
-        );
+    pub fn fibd(months: u8, life_expectancy: u8) -> anyhow::Result<()> {
+        let result = population_with_moratilty(1, life_expectancy as usize)
+            .nth((months - 1) as usize)
+            .context("months must be > 0")?;
+        println!("{result}\n");
+        Ok(())
     }
 
-    pub fn hamm(string_1: &str, string_2: &str) {
+    pub fn hamm(string_1: &str, string_2: &str) -> anyhow::Result<()> {
         println!("{}", rosalind::hamming_distance(string_1, string_2));
+        Ok(())
     }
 
-    pub fn perm(permutation_length: u8) {
-        // TODO: writeln! + stdout lock
+    pub fn perm(permutation_length: u8) -> anyhow::Result<()> {
         println!("{}", factorial(u64::from(permutation_length)));
         for code in permutations((1i64..=i64::from(permutation_length)).collect::<Vec<_>>()) {
-            println!("{}", code);
+            println!("{code}");
         }
+        Ok(())
     }
 
-    pub fn sign(permutation_length: u8) {
-        // TODO: writeln! + stdout lock
+    pub fn sign(permutation_length: u8) -> anyhow::Result<()> {
         let permutation_length_pow2 = 2u64.pow(u32::from(permutation_length));
 
-        // Number of outputs
         println!(
             "{}",
             factorial(u64::from(permutation_length)) * permutation_length_pow2
         );
 
-        // Permutations
         for code in permutations((1i64..=i64::from(permutation_length)).collect::<Vec<_>>()) {
             let vec = &*code; // Deref from wrapper
             for binary in 0..permutation_length_pow2 {
                 let binary = generate_binary(binary, permutation_length as usize);
-                let zipped = binary.iter().zip(vec.iter()).collect::<Vec<_>>();
-                let perm = zipped
-                    .into_iter()
-                    .map(|val| *val.0 * *val.1 as i64)
+                let perm = binary
+                    .iter()
+                    .zip(vec.iter())
+                    .map(|(sign, val)| *sign * *val)
                     .collect::<Vec<_>>();
                 println!("{}", VecWrapper::new(perm));
             }
         }
+        Ok(())
     }
 
-    pub fn subs(dna_string: &str, substring: &str) {
+    pub fn subs(dna_string: &str, substring: &str) -> anyhow::Result<()> {
         println!(
-            "{:?}",
+            "{}",
             rosalind::substring_locations(dna_string, substring)
                 .iter()
                 .map(|x| (x + 1).to_string())
                 .collect::<Vec<_>>()
                 .join(" ")
         );
+        Ok(())
     }
 
-    pub fn mrna(protein_string: &str) {
-        println!(
-            "{}",
-            Protein::new(protein_string)
-                .rna_count(1_000_000)
-                .remainder()
-        );
+    pub fn mrna(protein_string: &str) -> anyhow::Result<()> {
+        println!("{}", Protein::new(protein_string).rna_count_mod(1_000_000));
+        Ok(())
     }
 
-    pub fn iprb(homozygous_d: u32, heterozygous: u32, homozygous_r: u32) {
+    pub fn iprb(homozygous_d: u32, heterozygous: u32, homozygous_r: u32) -> anyhow::Result<()> {
         let population = rosalind::gene::Population::new(homozygous_d, heterozygous, homozygous_r);
 
-        // Step 1: generate parent pairs
         let parents = Organism::parents();
 
-        // Step 2: get probabilities of a dominant child from a parent pair
-        let dominant_probabilities = parents
+        let result = parents
             .iter()
-            .map(|&(p1, p2)| p1.has_dominant_child(p2))
-            .collect::<Vec<_>>();
+            .map(|&(p1, p2)| p1.has_dominant_child(p2) * population.select_parents(p1, p2))
+            .sum::<f64>();
 
-        // Step 3: get probabilities of selecting the parent pairs from a population
-        let selection_probabilities = parents
-            .iter()
-            .map(|&(p1, p2)| population.select_parents(p1, p2))
-            .collect::<Vec<_>>();
-
-        // Step 4: zip, fold
-        let result = dominant_probabilities
-            .iter()
-            .zip(selection_probabilities.iter())
-            .fold(0f64, |acc, (p_d, p_s)| acc + p_d * p_s);
-
-        println!("{}", result);
+        println!("{result}");
+        Ok(())
     }
 }
